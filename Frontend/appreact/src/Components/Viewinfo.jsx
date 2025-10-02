@@ -1,10 +1,7 @@
-import React,{useRef} from 'react';
 import { useParams,useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import {Container,Row,Col } from 'react-bootstrap'
-import { useReactToPrint } from "react-to-print";
-
 
 const Viewinfo = () => {
     const navigate = useNavigate();
@@ -16,14 +13,6 @@ const Viewinfo = () => {
     const { id } = useParams();
     const [info, setInfo] = useState([]);
 
-    const componentRef = useRef();
-
-  const handlePrint = useReactToPrint({
-    content: () => componentRef.current,
-    documentTitle: "Student-Info", // PDF file title
-  });
-
-    
     async function getinfo(){
         const res = await fetch(`${apiurl}/get/${id}`);
         const resjson = await res.json();
@@ -79,14 +68,6 @@ const Viewinfo = () => {
                         <img style={{marginLeft: "500px",marginTop:"-450px"}} src={`${apiurl}/downloads/${info.filename}`} alt='' width={250} height={250} className='rounded-circle' />
                     </Col>
                 </Row>
-            </Container>
-            <Container>
-            <Row>
-                <Col>
-  <button onClick={handlePrint}>Download</button>
-
-                </Col>
-            </Row>
             </Container>
         </>
     );

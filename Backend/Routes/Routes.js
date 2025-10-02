@@ -1,13 +1,61 @@
 import express from "express";
-import formdata from "../Database/data-base.js";
-const router = express.Router();
-import session from 'express-session'
+import formdata from "../Database/data-base.js"; 
 import multer from "multer";
 import path from "path";
 import passport from '../Auth/google.js'
 import csrf from 'csurf';
 import CookieParser from 'cookie-parser';
-import puppeteer from 'puppeteer';
+import jwt from 'jsonwebtoken';
+import cookieParser from "cookie-parser";
+
+const router = express.Router();
+
+// GOOGLE SIGN IN SETUP
+router.use(cookieParser());
+router.use(passport.initialize());
+
+router.get('/auth/google',
+    passport.authenticate('google', { scope: ['profile', 'email'], prompt: 'select_account' }));
+
+router.get("/auth/google/callback",
+    passport.authenticate("google", { session: false, failureRedirect: "/login" }),
+    (req, res) => {
+        // Generate JWT
+        const token = jwt.sign(
+            { id: req.user.id, name: req.user.displayName },
+           process.env.JWT_SECRET,
+            { expiresIn: "1m" }
+        );
+
+        // Send JWT as cookie
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: false, // set true in production (HTTPS)
+            sameSite: "lax"
+        });
+
+        res.redirect("http://localhost:3000/");
+    }
+);
+
+// MIDDLEWARE TO CHECK JWT
+function ensureAuth(req, res, next) {
+    const token = req.cookies.token;
+    if (!token) return res.status(401).json({ message: "Not authorized" });
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded;
+        next();
+    } catch (err) {
+        return res.status(403).json({ message: "Invalid token" });
+    }
+}
+
+
+router.get("/api/protected", ensureAuth, (req, res) => {
+    res.json({ message: "You are logged in!", user: req.user });
+});
 
 // CSRF TOKEN
 router.use(CookieParser());
